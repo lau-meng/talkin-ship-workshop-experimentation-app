@@ -27,6 +27,34 @@ export default function FeatureExperimentGenerator() {
         }
     }, [expGenerator2]);
 
+    useEffect(() => {
+        if (!client) return;
+
+        const logCartSuggestedItemsDetail = () => {
+            const detail = client.variationDetail("cartSuggestedItems", false) as any;
+            const context = client.getContext() as any;
+            const userKey = context && (context.kind === "user" ? context.key : (context.user && context.user.key) || context.key);
+
+            console.log("[LD] cartSuggestedItems evaluation", {
+                userKey,
+                value: detail?.value,
+                inExperiment: detail?.reason?.inExperiment ?? false,
+                variationIndex: detail?.variationIndex ?? null,
+                reason: detail?.reason
+            });
+        };
+
+        // Initial log for current user/context
+        logCartSuggestedItemsDetail();
+
+        // Log whenever this flag changes for the current context
+        const handler = () => logCartSuggestedItemsDetail();
+        client.on("change:cartSuggestedItems", handler);
+        return () => {
+            client.off("change:cartSuggestedItems", handler);
+        };
+    }, [client]);
+
 
     const generateResults = async () => {
         setProgress(0);
